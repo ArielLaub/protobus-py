@@ -84,6 +84,25 @@ class Config:
         return env_bool("PROTOBUS_EXPOSE_INTERNAL_ERRORS", True)
 
     # ------------------------------------------------------------------
+    # Queue type
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def queue_type() -> Optional[str]:
+        """
+        Process-wide default for ``MessageServiceOptions.queue_type``, from
+        ``PROTOBUS_QUEUE_TYPE``: ``quorum``, ``classic``, or unset / empty /
+        ``off`` for no ``x-queue-type`` argument (the pre-2.1.0 declaration).
+        Any other value raises InvalidQueueTypeError when a service is
+        constructed. A service's own ``queue_type`` option takes precedence.
+        See docs/guide/queue-type.md.
+        """
+        # Imported here: queue_type -> errors -> config would be a cycle.
+        from .queue_type import parse_queue_type_env
+
+        return parse_queue_type_env(os.environ.get("PROTOBUS_QUEUE_TYPE"))
+
+    # ------------------------------------------------------------------
     # Exchange names
     # ------------------------------------------------------------------
 

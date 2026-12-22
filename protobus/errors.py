@@ -262,6 +262,17 @@ class InvalidPriorityError(ValueError):
     """
 
 
+class InvalidQueueTypeError(ValueError):
+    """
+    A ``queue_type`` (or ``PROTOBUS_QUEUE_TYPE``) that is not ``quorum`` or
+    ``classic``, or ``quorum`` together with ``max_priority``.
+
+    Raised at construction, before any broker I/O, so a bad value fails the
+    service at startup instead of as a 406 that closes the channel. See
+    docs/guide/queue-type.md.
+    """
+
+
 class InvalidMessageIdError(Exception):
     """A ``message_id`` was supplied that cannot identify anything."""
 

@@ -9,6 +9,7 @@ from .config import Config
 from .connection import ConsumeRetryOptions, IConnection
 from .errors import InvalidPriorityError, RetryQueueMismatchError, is_handled_error
 from .priority import validate_max_priority
+from .queue_type import assert_queue_type_allows_max_priority, validate_queue_type
 
 
 @dataclass
@@ -62,11 +63,14 @@ class MessageListener(BaseListener):
         retry_options: Optional[RetryOptions] = None,
         processing_timeout_ms: Optional[int] = None,
         max_priority: Optional[int] = None,
+        queue_type: Optional[str] = None,
     ) -> None:
         super().__init__(connection)
         # Validated at construction, before any broker I/O, so a bad value
         # fails here rather than as a 406 that closes the channel.
         self._max_priority = validate_max_priority(max_priority)
+        self._queue_type = validate_queue_type(queue_type)
+        assert_queue_type_allows_max_priority(self._queue_type, self._max_priority)
 
         # Priority can only reorder messages still in the QUEUE. An early-ack
         # consumer has no prefetch, so the broker pushes the whole backlog and
@@ -109,7 +113,7 @@ class MessageListener(BaseListener):
         self._dlq_name = f"{service_name}.DLQ"
         await self._connection.declare_queue(
             self._channel, self._dlq_name,
-            {"durable": True, "auto_delete": False, "exclusive": False, "arguments": {}},
+            {"durable": True, "auto_delete": False, "exclusive": False, "arguments": self._with_queue_type({})},
         )
 
         self._retry_queue_name = f"{service_name}.Retry"
@@ -118,13 +122,13 @@ class MessageListener(BaseListener):
                 self._channel, self._retry_queue_name,
                 {
                     "durable": True, "auto_delete": False, "exclusive": False,
-                    "arguments": {
+                    "arguments": self._with_queue_type({
                         "x-message-ttl": self._retry_config.retry_delay_ms,
                         "x-dead-letter-exchange": self._exchange_name,
                         # No x-dead-letter-routing-key: the message's *own*
                         # key is preserved, by publishing to the retry
                         # exchange with it.
-                    },
+                    }),
                 },
             )
         except Exception as error:
@@ -133,7 +137,7 @@ class MessageListener(BaseListener):
             if is_precondition_failed(error):
                 raise RetryQueueMismatchError(
                     f"retry queue '{self._retry_queue_name}' already exists with different arguments "
-                    f"(most likely a different retry_delay_ms — now {self._retry_config.retry_delay_ms}ms). "
+                    f"(most likely a different retry_delay_ms or queue_type — now {self._retry_config.retry_delay_ms}ms). "
                     "RabbitMQ cannot change a queue's x-message-ttl in place: drain and delete the "
                     f"queue, or keep the original retry_delay_ms. Original error: {error}"
                 ) from error

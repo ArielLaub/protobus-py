@@ -4,6 +4,43 @@ All notable changes to **protobus-py** are documented here. The format is based
 on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and this project
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.0] - 2026-12-22
+
+### Security
+
+- **protobuf >= 5.29.6 (5.x) or >= 6.33.5 (6.x)**, was `>=5.26,<7`. The old
+  floor let a resolver pick releases with two advisories, both found by
+  `pip-audit` against the floor: CVE-2025-4565 / GHSA-8qvm-5x2c-j2w7
+  (unbounded recursion in the pure-Python backend's parser, fixed in 5.29.5 /
+  6.31.1) and CVE-2026-0994 / GHSA-7gcm-g887-7qv7 (`json_format.ParseDict`'s
+  recursion limit bypassed through nested `Any`, fixed in 5.29.6 / 6.33.5).
+  Every version the new specifier admits audits clean; the unit suite passes
+  on 5.29.6, 6.33.5 and 6.33.6.
+
+### Added
+
+- **`queue_type="quorum" | "classic"` for a service's queues.** On
+  `MessageServiceOptions` (and so on `RunnableService.start()` / `launch()`),
+  or process-wide through `PROTOBUS_QUEUE_TYPE` (the option wins). Set, every
+  durable named queue the service declares (`<Service>`, `<Service>.Events`,
+  and the `.Retry` / `.DLQ` of each) is declared with that `x-queue-type`,
+  including the redeclares after a reconnection. Without it, a service could
+  not restart against quorum queues on a vhost whose default type is classic:
+  RabbitMQ compares a type-less declare with the vhost default and refuses it
+  with 406 "inequivalent arg 'x-queue-type'". Anonymous (exclusive) queues
+  never carry it. Unset, the declarations are byte-identical to 2.0.0.
+  `queue_type="quorum"` together with `max_priority` raises the new
+  `InvalidQueueTypeError` (a `ValueError`) at construction (quorum queues have
+  no `x-max-priority`, and RabbitMQ 4.x rejects it on them; their built-in
+  high level is priority >= 5), as does an unknown value in the option or the
+  environment. Mirrors `queueType` in TypeScript protobus 2.7.0. See
+  [Queue Type](docs/guide/queue-type.md).
+
+### Changed
+
+- `docker-compose.yml` runs RabbitMQ 4.2 (was 3), the version the queue-type
+  integration test was verified on. CI keeps testing against RabbitMQ 3.
+
 ## [2.0.0] - 2026-10-04
 
 A ground-up rewrite of the core, bringing the Python port to behavioural parity

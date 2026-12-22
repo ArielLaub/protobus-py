@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import Any, AsyncIterator, Callable, Dict, Optional, Set
 
 from .cancel_listener import CancelListener
+from .config import Config
 from .connection import RESPONSE_BUFFER_ATTR, MessageHandlerContext
 from .context import IContext
 from .errors import (
@@ -22,6 +23,7 @@ from .event_listener import EventHandler, EventListener, EventRetryOptions
 from .logger import Logger
 from .message_factory import MessageFactory
 from .message_listener import DEFAULT_RETRY_OPTIONS, MessageListener, RetryOptions
+from .queue_type import QueueType, validate_queue_type
 
 __all__ = [
     "MessageService",
@@ -57,6 +59,15 @@ class MessageServiceOptions:
 
     ``event_retry``: retry for this service's EVENT subscriptions, separate
     from ``retry`` and off by default. See EventRetryOptions.
+
+    ``queue_type``: the RabbitMQ queue type of every durable named queue this
+    service declares: the request queue, ``<Service>.Events``, and the
+    ``.Retry`` / ``.DLQ`` of each. ``"quorum"`` or ``"classic"`` adds
+    ``x-queue-type``; unset falls back to ``Config.queue_type()``
+    (PROTOBUS_QUEUE_TYPE), and with that unset too nothing is added (the
+    pre-2.1.0 declaration). ``"quorum"`` together with ``max_priority`` raises
+    InvalidQueueTypeError: a quorum queue has no ``x-max-priority``. See
+    docs/guide/queue-type.md.
     """
 
     max_concurrent: Optional[int] = None
@@ -65,6 +76,7 @@ class MessageServiceOptions:
     processing_timeout_ms: Optional[int] = None
     max_priority: Optional[int] = None
     event_retry: Optional[EventRetryOptions] = None
+    queue_type: Optional[QueueType] = None
 
 
 # TS parity name.
@@ -93,6 +105,14 @@ class MessageService:
             retry_delay_ms=options.retry.retry_delay_ms if options.retry else DEFAULT_RETRY_OPTIONS.retry_delay_ms,
             message_ttl_ms=options.retry.message_ttl_ms if options.retry else None,
         )
+        # Resolved once, so the request and event listeners can never disagree.
+        # The env default is read here, at construction: a bad value fails
+        # the service before any broker I/O.
+        queue_type = (
+            validate_queue_type(options.queue_type)
+            if options.queue_type is not None
+            else Config.queue_type()
+        )
         self._listener = MessageListener(
             context.connection,
             options.late_ack if options.late_ack is not None else True,
@@ -100,8 +120,9 @@ class MessageService:
             self._retry_options,
             options.processing_timeout_ms,
             options.max_priority,
+            queue_type,
         )
-        self._event_listener = EventListener(context.connection, context.factory, options.event_retry)
+        self._event_listener = EventListener(context.connection, context.factory, options.event_retry, queue_type)
         self._cancel_listener = CancelListener(context.connection)
         # The service as its .proto declares it, which is not always
         # ServiceName: instances sharing one schema are addressed under

@@ -83,6 +83,7 @@ from .errors import (
     InvalidMethodError,
     InvalidMethodNameError,
     InvalidPriorityError,
+    InvalidQueueTypeError,
     InvalidRequestError,
     InvalidResponseError,
     InvalidResultError,
@@ -153,8 +154,9 @@ from .logger import (
 # Config and priority
 from .config import Config
 from .priority import validate_max_priority, validate_message_priority, validate_priority
+from .queue_type import QueueType, parse_queue_type_env, validate_queue_type
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 __all__ = [
     "__version__",
@@ -180,7 +182,7 @@ __all__ = [
     "AlreadyConnectedError", "AlreadyInitializedError", "AlreadyStartedError", "ChannelClosedError",
     "ConnectionError", "CustomTypeConflictError", "DisconnectedError", "HandledError",
     "InternalServiceError", "InvalidMessageError", "InvalidMessageIdError", "InvalidMethodError",
-    "InvalidMethodNameError", "InvalidPriorityError", "InvalidRequestError", "InvalidResponseError",
+    "InvalidMethodNameError", "InvalidPriorityError", "InvalidQueueTypeError", "InvalidRequestError", "InvalidResponseError",
     "InvalidResultError", "InvalidServiceNameError", "MessageTypeRequiredError", "MissingExchangeError",
     "MissingProto", "MissingProtoError", "NotConnectedError", "NotInitializedError", "NotReadyError",
     "ProtocolError", "PublishConfirmTimeoutError", "PublishError", "PublishMessageError",
@@ -196,6 +198,7 @@ __all__ = [
     "DefaultLogger", "ILogger", "IStructuredLogger", "Log", "LogDiagnostics", "LogLevel", "LogRecord",
     "Logger", "format_log_record", "get_log_level", "get_logger", "redact_url",
     "set_diagnostics_serializer", "set_log_level", "set_logger",
-    # Config / priority
+    # Config / priority / queue type
     "Config", "validate_max_priority", "validate_message_priority", "validate_priority",
+    "QueueType", "parse_queue_type_env", "validate_queue_type",
 ]

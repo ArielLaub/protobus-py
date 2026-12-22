@@ -81,6 +81,7 @@ A path to the `.proto` file declaring this service. The default `Proto` property
 | `processing_timeout_ms` | `int` | `Config.message_processing_timeout()` (`MESSAGE_PROCESSING_TIMEOUT`, 600000) | How long one handler may run before the delivery is abandoned. |
 | `max_priority` | `int` | `None` | Declares the request queue as a RabbitMQ priority queue with `x-max-priority`. Integer 1-255. |
 | `event_retry` | `EventRetryOptions` | `None` | Opt-in retry ladder for this service's event subscriptions: `max_retries`, `retry_delay_ms`. |
+| `queue_type` | `"quorum"` / `"classic"` | `Config.queue_type()` (`PROTOBUS_QUEUE_TYPE`, unset) | `x-queue-type` on every durable named queue of the service (request, events, and their `.Retry` / `.DLQ`). Unset sends none. `"quorum"` with `max_priority` raises `InvalidQueueTypeError`. See [Queue Type](../../guide/queue-type.md). |
 
 ```python
 # calculator_service.py

@@ -11,6 +11,7 @@ from .errors import RetryQueueMismatchError, is_handled_error
 from .logger import Logger
 from .message_factory import MessageFactory
 from .message_listener import is_precondition_failed
+from .queue_type import validate_queue_type
 from .trie import Trie
 
 EventHandler = Callable[..., Awaitable[None]]
@@ -65,8 +66,10 @@ class EventListener(BaseListener):
         connection: IConnection,
         message_factory: MessageFactory,
         retry: Optional[EventRetryOptions] = None,
+        queue_type: Optional[str] = None,
     ) -> None:
         super().__init__(connection)
+        self._queue_type = validate_queue_type(queue_type)
         retry = retry or EventRetryOptions()
         self._retry_config = EventRetryOptions(
             max_retries=retry.max_retries or 0,
@@ -129,7 +132,7 @@ class EventListener(BaseListener):
 
         await self._connection.declare_queue(
             self._channel, self._dlq_name,
-            {"durable": True, "auto_delete": False, "exclusive": False, "arguments": {}},
+            {"durable": True, "auto_delete": False, "exclusive": False, "arguments": self._with_queue_type({})},
         )
         await self._connection.declare_exchange(
             self._channel, self._redelivery_exchange_name, "topic",
@@ -142,17 +145,17 @@ class EventListener(BaseListener):
                 self._channel, self._retry_queue_name,
                 {
                     "durable": True, "auto_delete": False, "exclusive": False,
-                    "arguments": {
+                    "arguments": self._with_queue_type({
                         "x-message-ttl": self._retry_config.retry_delay_ms,
                         "x-dead-letter-exchange": self._redelivery_exchange_name,
-                    },
+                    }),
                 },
             )
         except Exception as error:
             if is_precondition_failed(error):
                 raise RetryQueueMismatchError(
                     f"event retry queue '{self._retry_queue_name}' already exists with different "
-                    f"arguments (most likely a different retry_delay_ms — now "
+                    f"arguments (most likely a different retry_delay_ms or queue_type — now "
                     f"{self._retry_config.retry_delay_ms}ms). RabbitMQ cannot change a queue's "
                     "x-message-ttl in place: drain and delete the queue, or keep the original "
                     f"retry_delay_ms. Original error: {error}"

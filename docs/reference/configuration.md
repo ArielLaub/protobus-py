@@ -53,6 +53,7 @@ budget deliberately rather than leaving both at the default.
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `PROTOBUS_EXPOSE_INTERNAL_ERRORS` | `true` | Send an unhandled error's message back to the caller. See [Security](../operations/security.md) |
+| `PROTOBUS_QUEUE_TYPE` | unset | `quorum` or `classic`: the `x-queue-type` of every durable service queue (a service's `queue_type` option wins). Unset, empty or `off`: none sent. Anything else raises at startup. See [Queue Type](../guide/queue-type.md) |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error`, or `silent` |
 
 ### Concurrency
@@ -267,7 +268,7 @@ service = MyService(context, max_concurrent=10)
 service = MyService(context, MessageServiceOptions(max_concurrent=10))
 ```
 
-`MessageServiceOptions` fields: `max_concurrent`, `retry` (a `RetryOptions`), `late_ack` (default `True`), `processing_timeout_ms`, `max_priority`, `event_retry` (an `EventRetryOptions`). Every field is also accepted as a keyword argument by the constructor and by `RunnableService.start()` / `launch()`. Full reference: [MessageService](./api/message-service.md).
+`MessageServiceOptions` fields: `max_concurrent`, `retry` (a `RetryOptions`), `late_ack` (default `True`), `processing_timeout_ms`, `max_priority`, `event_retry` (an `EventRetryOptions`), `queue_type` (`"quorum"` / `"classic"`). Every field is also accepted as a keyword argument by the constructor and by `RunnableService.start()` / `launch()`. Full reference: [MessageService](./api/message-service.md).
 
 ## Queue Configuration
 

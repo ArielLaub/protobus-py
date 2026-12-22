@@ -54,6 +54,7 @@ Read in order. Each page assumes the ones above it.
 | 6 | **[Patterns](./guide/patterns.md)** | Worked examples assembled from all of the above |
 | - | [Streaming RPC](./guide/streaming.md) | `returns (stream Chunk)`, backpressure, cancellation |
 | - | [Message Priority](./guide/priority.md) | Letting control messages overtake a bulk backlog |
+| - | [Queue Type](./guide/queue-type.md) | `queue_type`: declaring every durable service queue classic or quorum |
 
 ---
 
