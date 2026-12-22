@@ -16,6 +16,7 @@ from .errors import (
 )
 from .events import EventEmitter
 from .logger import Logger
+from .queue_type import with_queue_type
 
 
 class BaseListener(EventEmitter):
@@ -42,6 +43,8 @@ class BaseListener(EventEmitter):
         self._max_concurrent: Optional[int] = None  # only used for late-ack workers
         self._message_ttl_ms: Optional[int] = None
         self._max_priority: Optional[int] = None
+        # x-queue-type for this listener's durable named queues; None sends none.
+        self._queue_type: Optional[str] = None
         self._processing_timeout_ms: Optional[int] = None
         self._bindings: List[str] = []  # bound routing keys, for reconnection
         self._is_initialized = False
@@ -381,7 +384,20 @@ class BaseListener(EventEmitter):
             arguments["x-message-ttl"] = self._message_ttl_ms
         if self._max_priority is not None:
             arguments["x-max-priority"] = self._max_priority
-        return arguments
+        # Never on an anonymous queue: it is exclusive, which quorum is not.
+        return arguments if self._is_anonymous else self._with_queue_type(arguments)
+
+    def _with_queue_type(self, arguments: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        ``arguments`` plus ``x-queue-type`` when a queue type is configured.
+
+        Every durable named queue of a service goes through here: the main
+        queue above, and the ``.Retry`` / ``.DLQ`` of the request and event
+        retry ladders. A service whose main queue is quorum but whose retry
+        queue is declared without a type restarts into the same 406 the option
+        prevents.
+        """
+        return with_queue_type(arguments, self._queue_type)
 
     def effective_prefetch(self) -> int:
         """

@@ -228,6 +228,10 @@ framework: a service is a class with one `async def` per rpc.
 - **Priority.** `max_priority` makes a service queue a priority queue, and a
   call's `priority` lets a control message overtake a bulk backlog. See
   [Priority](https://github.com/ArielLaub/protobus-py/blob/main/docs/guide/priority.md).
+- **Queue type.** `queue_type="quorum" | "classic"` (or `PROTOBUS_QUEUE_TYPE`)
+  declares every durable service queue with that `x-queue-type`, so a service
+  restarts cleanly against quorum queues on a classic-default vhost. See
+  [Queue Type](https://github.com/ArielLaub/protobus-py/blob/main/docs/guide/queue-type.md).
 - **Instance-named services.** Many instances can serve one contract under
   their own names (`Combat.Player.player6`), each addressed by its own proxy.
 - **Processing timeout.** `processing_timeout_ms` caps one attempt at a unary

@@ -43,6 +43,7 @@ Every row is verified against the class in [`protobus/errors.py`](../../protobus
 | `InvalidMessageIdError` | none | `MessageDispatcher`, on a blank or over-long `CallOptions.message_id` | no | pass a non-empty id of at most 255 bytes, or none at all |
 | `CustomTypeConflictError` | none | `register_custom_type`, on a name re-registered with a different `wire_type` | no | use a different name, or keep the original wire type |
 | `InvalidPriorityError` | none | `validate_message_priority` / `validate_max_priority`, before any broker I/O | no | fix the integer |
+| `InvalidQueueTypeError` | none | `MessageService` / `MessageListener` / `EventListener`, at construction, before any broker I/O | no | use `"quorum"` or `"classic"` (or unset); drop `max_priority` with quorum. See [Queue Type](../guide/queue-type.md) |
 | `RetryQueueMismatchError` | none | `MessageListener` / `EventListener` at queue declare | no | you changed `retry_delay_ms` on a service that has already run |
 | `MissingProto` | none | `MessageService`, at `init()` or on the `Proto` property | no | the `.proto` is missing or declares no matching service |
 | `ProtoParseError` | none | the parser, at `Context.init()` or `factory.parse()` | no | the message names the file and line |
